@@ -329,8 +329,17 @@ public class UserFormController {
         if (null != itemEntityList && !itemEntityList.isEmpty()) {
             FormAuthUtils.hasPermission(itemEntityList.get(0).getFormKey());
         }
-        //排序下标计算
-        itemEntityList.forEach(item -> item.setSort(sortUtils.getInitialSortPosition(item.getFormKey())));
+        itemEntityList.forEach(item -> {
+            ValidatorUtils.validateEntity(item, AddGroup.class);
+            if (ObjectUtil.isNull(item.getDisplayType())) {
+                item.setDisplayType(false);
+            }
+            if (ObjectUtil.isNull(item.getHideType())) {
+                item.setHideType(false);
+            }
+            item.setSort(sortUtils.getInitialSortPosition(item.getFormKey()));
+            item.setSpecialType(formItemService.isSpecialTypeItem(item));
+        });
         boolean save = formItemService.saveBatch(itemEntityList);
         return Result.success();
     }
