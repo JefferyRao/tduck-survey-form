@@ -1,5 +1,6 @@
 package com.tduck.cloud.ai.controller;
 
+import com.tduck.cloud.ai.config.AiConfiguration;
 import com.tduck.cloud.ai.provider.AiProviderConfig;
 import com.tduck.cloud.ai.provider.AiProviderFactory;
 import com.tduck.cloud.common.util.JsonUtils;
@@ -54,10 +55,11 @@ public class AiSettingsController {
             entity = new SysEnvConfigEntity();
             entity.setEnvKey(ConfigConstants.AI_PROVIDER_CONFIG);
         }
-        entity.setEnvValue(JsonUtils.objToJson(config));
+        entity.setEnvValue(JsonUtils.jsonToMap(JsonUtils.objToJson(config)));
         sysEnvConfigService.saveConfig(entity);
         // 刷新 Provider
         AiProviderFactory.refresh();
+        AiConfiguration.refresh();
         return Result.success();
     }
 
