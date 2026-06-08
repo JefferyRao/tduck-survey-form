@@ -47,10 +47,6 @@
             <artifactId>pdfbox</artifactId>
             <version>2.0.29</version>
         </dependency>
-        <dependency>
-            <groupId>org.commonmark</groupId>
-            <artifactId>commonmark</artifactId>
-            <version>0.19.1</version>
-        </dependency>
+        <!-- commonmark removed: using plain Java markdown parsing instead -->
     </dependencies>
 </project>

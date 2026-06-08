@@ -7,8 +7,6 @@ import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFParagraph;
-import org.commonmark.parser.Parser;
-import org.commonmark.renderer.text.TextContentRenderer;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -28,7 +26,7 @@ import java.util.stream.Collectors;
 public class DocumentParseServiceImpl implements DocumentParseService {
 
     private static final List<String> ALLOWED_EXTENSIONS = Arrays.asList(
-            ".pdf", ".doc", ".docx", ".md", ".txt"
+            ".pdf", ".docx", ".md", ".txt"
     );
 
     private static final long MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -49,8 +47,6 @@ public class DocumentParseServiceImpl implements DocumentParseService {
                     return parsePdf(file);
                 case ".docx":
                     return parseDocx(file);
-                case ".doc":
-                    throw new RuntimeException("暂不支持 .doc 格式，请转换为 .docx 后重新上传");
                 case ".md":
                     return parseMarkdown(file);
                 case ".txt":
@@ -113,11 +109,24 @@ public class DocumentParseServiceImpl implements DocumentParseService {
 
     private String parseMarkdown(MultipartFile file) throws IOException {
         String content = new String(file.getBytes(), StandardCharsets.UTF_8);
-        Parser parser = Parser.builder().build();
-        org.commonmark.node.Node document = parser.parse(content);
-        TextContentRenderer renderer = TextContentRenderer.builder().build();
-        String text = renderer.render(document);
-        if (StrUtil.isBlank(text)) {
+        // Strip markdown formatting to plain text
+        String text = content
+                .replaceAll("^#{1,6}\\s+", "")     // headers
+                .replaceAll("\\*\\*(.+?)\\*\\*", "$1")  // bold
+                .replaceAll("\\*(.+?)\\*", "$1")        // italic
+                .replaceAll("__(.+?)__", "$1")          // bold
+                .replaceAll("_(.+?)_", "$1")            // italic
+                .replaceAll("~~(.+?)~~", "$1")          // strikethrough
+                .replaceAll("`(.+?)`", "$1")            // inline code
+                .replaceAll("```[\\s\\S]*?```", "")     // code blocks
+                .replaceAll("!\\[.*?]\\(.*?\\)", "")    // images
+                .replaceAll("\\[(.+?)]\\(.*?\\)", "$1") // links
+                .replaceAll("^\\s*[-*+]\\s+", "")       // unordered lists
+                .replaceAll("^\\s*\\d+\\.\\s+", "")     // ordered lists
+                .replaceAll("^\\s*>\\s+", "")           // blockquotes
+                .replaceAll("^---+$", "")               // horizontal rules
+                .replaceAll("\\n{3,}", "\n\n");         // multiple newlines
+        if (StrUtil.isBlank(text.trim())) {
             throw new RuntimeException("Markdown 文件内容为空");
         }
         return text.trim();
