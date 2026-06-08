@@ -81,7 +81,7 @@ public class OpenAiProvider implements AiProvider {
     @Override
     public boolean testConnection() {
         try {
-            List<Message> messages = new cn.hutool.core.collection.CollUtil.ArrayList<>();
+            List<Message> messages = new java.util.ArrayList<>();
             messages.add(new Message("user", "Hello"));
             AiChatResult result = chat(messages, false);
             return result != null && result.getChoices() != null && !result.getChoices().isEmpty();
