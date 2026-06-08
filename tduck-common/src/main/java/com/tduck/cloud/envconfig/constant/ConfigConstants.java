@@ -46,5 +46,10 @@ public interface ConfigConstants {
      */
     String DEEP_SEEK_ENV_CONFIG = "deepSeekEnvConfig";
 
+    /**
+     * AI Provider 配置
+     */
+    String AI_PROVIDER_CONFIG = "aiProviderConfig";
+
 }
 
