@@ -52,7 +52,8 @@ public class EnvConfigRefreshListener {
                 WxMpConfiguration.setWxMpConfig(wxService, mpConfig);
                 break;
             case ConfigConstants.DEEP_SEEK_ENV_CONFIG:
-                AiConfiguration.buildDeepSeek();
+            case ConfigConstants.AI_PROVIDER_CONFIG:
+                AiConfiguration.refresh();
                 break;
             default:
                 break;
