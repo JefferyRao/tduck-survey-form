@@ -25,6 +25,7 @@ import com.tduck.cloud.form.request.SortFormItemRequest;
 import com.tduck.cloud.form.service.*;
 import com.tduck.cloud.form.util.FormAuthUtils;
 import com.tduck.cloud.form.util.FormDataUtils;
+import com.tduck.cloud.form.util.FormItemSchemeUtils;
 import com.tduck.cloud.form.util.ShortIdUtils;
 import com.tduck.cloud.form.util.SortUtils;
 import com.tduck.cloud.form.vo.FormFieldVO;
@@ -84,6 +85,14 @@ public class UserFormController {
         form.setSourceType(FormSourceTypeEnum.BLANK);
         form.setDeleted(false);
         formService.save(form);
+        // 创建默认主题
+        UserFormThemeEntity theme = new UserFormThemeEntity();
+        theme.setFormKey(form.getFormKey());
+        theme.setShowTitle(true);
+        theme.setShowDescribe(true);
+        theme.setShowNumber(false);
+        theme.setShowSubmitBtn(true);
+        userFormThemeService.save(theme);
         return Result.success(form);
     }
 
@@ -316,6 +325,11 @@ public class UserFormController {
         }
         //排序下标计算
         entity.setSort(sortUtils.getInitialSortPosition(entity.getFormKey()));
+        FormItemSchemeUtils.initScheme(entity);
+        String schemeError = FormItemSchemeUtils.validateScheme(entity);
+        if (schemeError != null) {
+            return Result.failed(schemeError);
+        }
         entity.setSpecialType(formItemService.isSpecialTypeItem(entity));
         boolean save = formItemService.save(entity);
         return Result.success(new OperateFormItemVO(entity.getSort(), entity.getId(), save, false));
@@ -326,10 +340,11 @@ public class UserFormController {
      */
     @PostMapping("/user/form/item/batch/create")
     public Result batchCreateFormItem(@RequestBody List<UserFormItemEntity> itemEntityList) {
-        if (null != itemEntityList && !itemEntityList.isEmpty()) {
-            FormAuthUtils.hasPermission(itemEntityList.get(0).getFormKey());
+        if (null == itemEntityList || itemEntityList.isEmpty()) {
+            return Result.failed("导入题目为空，请检查内容格式");
         }
-        itemEntityList.forEach(item -> {
+        FormAuthUtils.hasPermission(itemEntityList.get(0).getFormKey());
+        for (UserFormItemEntity item : itemEntityList) {
             ValidatorUtils.validateEntity(item, AddGroup.class);
             if (ObjectUtil.isNull(item.getDisplayType())) {
                 item.setDisplayType(false);
@@ -338,9 +353,23 @@ public class UserFormController {
                 item.setHideType(false);
             }
             item.setSort(sortUtils.getInitialSortPosition(item.getFormKey()));
+            FormItemSchemeUtils.initScheme(item);
+            String schemeError = FormItemSchemeUtils.validateScheme(item);
+            if (schemeError != null) {
+                log.warn("表单项scheme校验失败: {}, formKey: {}", schemeError, item.getFormKey());
+                return Result.failed(schemeError);
+            }
             item.setSpecialType(formItemService.isSpecialTypeItem(item));
-        });
-        boolean save = formItemService.saveBatch(itemEntityList);
+        }
+        try {
+            boolean save = formItemService.saveBatch(itemEntityList);
+            if (!save) {
+                return Result.failed("保存表单项失败，请重试");
+            }
+        } catch (Exception e) {
+            log.error("批量保存表单项异常, formKey: {}", itemEntityList.get(0).getFormKey(), e);
+            return Result.failed("保存表单项异常: " + e.getMessage());
+        }
         return Result.success();
     }
 
@@ -354,6 +383,12 @@ public class UserFormController {
     public Result updateFormItem(@RequestBody UserFormItemEntity request) {
         FormAuthUtils.hasPermission(request.getFormKey());
         ValidatorUtils.validateEntity(request, UpdateGroup.class);
+        if (request.getScheme() != null) {
+            String schemeError = FormItemSchemeUtils.validateScheme(request);
+            if (schemeError != null) {
+                return Result.failed(schemeError);
+            }
+        }
         request.setSpecialType(formItemService.isSpecialTypeItem(request));
         boolean update = formItemService.update(request, Wrappers.<UserFormItemEntity>lambdaQuery()
                 .eq(UserFormItemEntity::getFormKey, request.getFormKey()).eq(UserFormItemEntity::getFormItemId, request.getFormItemId()));

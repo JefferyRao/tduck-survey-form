@@ -78,8 +78,11 @@ public class UserFormItemServiceImpl extends ServiceImpl<UserFormItemMapper, Use
         }
         // 不允许重复
         if (userFormItemEntity.getType() == FormItemTypeEnum.INPUT) {
+            if (userFormItemEntity.getScheme() == null) {
+                return false;
+            }
             InputResultStruct builder = InputResultStruct.builder(userFormItemEntity.getScheme());
-            return builder.isNotRepeat();
+            return builder != null && builder.isNotRepeat();
         }
         // 商品
         if (userFormItemEntity.getType() == FormItemTypeEnum.GOODS_SELECT) {
@@ -91,7 +94,13 @@ public class UserFormItemServiceImpl extends ServiceImpl<UserFormItemMapper, Use
         }
         // 投票
         if (userFormItemEntity.getType() == FormItemTypeEnum.CHECKBOX || userFormItemEntity.getType() == FormItemTypeEnum.RADIO || userFormItemEntity.getType() == FormItemTypeEnum.IMAGE_SELECT) {
+            if (userFormItemEntity.getScheme() == null) {
+                return false;
+            }
             CheckboxSchemaStruct builder = CheckboxSchemaStruct.builder(userFormItemEntity.getScheme());
+            if (builder == null || builder.getConfig() == null || builder.getConfig().getOptions() == null) {
+                return false;
+            }
             // 单选多选带名额
             if (builder.getConfig().getOptions().stream().anyMatch(item -> ObjectUtil.isNotNull(item.getQuotaSetting()))) {
                 return true;
